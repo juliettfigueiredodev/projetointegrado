@@ -1,0 +1,22 @@
+[project]
+name = "projetointegrado"
+version = "0.1.0"
+description = "EducaSolidario"
+readme = "README.md"
+authors = [
+    { name = "André Torres", email = "andretorre@windowslive.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "flasgger>=0.9.7.1",
+    "flask>=3.1.3",
+    "psycopg2-binary==2.9.11",
+    "python-dotenv==1.2.1",
+]
+
+[dependency-groups]
+dev = [
+    "flake8>=7.0.0",
+    "mypy>=1.0.0",
+    "pytest>=8.0.0",
+]
