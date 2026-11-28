@@ -1,0 +1,30 @@
+Atualiza o status de uma doação (confirmar ou marcar como entregue).
+---
+tags:
+  - Doações
+parameters:
+  - name: donation_id
+    in: path
+    type: integer
+    required: true
+    description: Identificador único da doação
+  - name: body
+    in: body
+    required: true
+    schema:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          description: Novo status da doação ('confirmada' ou 'entregue')
+          enum: [confirmada, entregue]
+          example: "confirmada"
+responses:
+  200:
+    description: Status da doação atualizado com sucesso.
+  400:
+    description: Transição de status inválida ou dados incorretos.
+  404:
+    description: Doação não encontrada.

@@ -182,6 +182,13 @@ class TestDonationService:
 
         service.confirmar_doacao(d2.donation_id)
 
+        # Filtro global
+        todas = service.listar_doacoes()
+        assert len(todas) == 3
+
+        apenas_confirmadas = service.listar_doacoes(status=Donation.STATUS_CONFIRMADA)
+        assert len(apenas_confirmadas) == 1
+
         # Filtro por doador
         doacoes_100 = service.listar_por_doador(100)
         assert len(doacoes_100) == 2

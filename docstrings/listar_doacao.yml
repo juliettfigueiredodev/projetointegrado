@@ -1,0 +1,24 @@
+Lista doações cadastradas com suporte a filtros opcionais.
+---
+tags:
+  - Doações
+parameters:
+  - name: status
+    in: query
+    type: string
+    required: false
+    description: Filtrar por status (pendente, confirmada, entregue, cancelada)
+    enum: [pendente, confirmada, entregue, cancelada]
+  - name: donor_id
+    in: query
+    type: integer
+    required: false
+    description: Filtrar doações de um doador específico
+  - name: institution_id
+    in: query
+    type: integer
+    required: false
+    description: Filtrar doações destinadas a uma instituição específica
+responses:
+  200:
+    description: Lista de doações retornada com sucesso.

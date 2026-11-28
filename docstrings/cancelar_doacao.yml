@@ -1,0 +1,27 @@
+Cancela uma intenção de doação em andamento (status 'pendente' ou 'confirmada').
+---
+tags:
+  - Doações
+parameters:
+  - name: donation_id
+    in: path
+    type: integer
+    required: true
+    description: Identificador único da doação a ser cancelada
+  - name: body
+    in: body
+    required: false
+    schema:
+      type: object
+      properties:
+        motivo:
+          type: string
+          description: Motivo opcional do cancelamento
+          example: "Doador não possui mais disponibilidade para entrega"
+responses:
+  200:
+    description: Doação cancelada com sucesso.
+  400:
+    description: Doação não pode ser cancelada (já entregue ou já cancelada).
+  404:
+    description: Doação não encontrada.

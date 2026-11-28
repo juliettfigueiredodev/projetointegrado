@@ -1,0 +1,53 @@
+Registra uma nova intenção de doação de material escolar.
+---
+tags:
+  - Doações
+parameters:
+  - name: body
+    in: body
+    required: true
+    schema:
+      type: object
+      required:
+        - donor_id
+        - institution_id
+        - item
+      properties:
+        donor_id:
+          type: integer
+          description: ID do usuário com perfil de doador
+          example: 1
+        institution_id:
+          type: integer
+          description: ID do usuário com perfil de instituição
+          example: 2
+        item:
+          type: object
+          description: Dados do material escolar a ser doado
+          required:
+            - titulo
+            - categoria
+            - estado_conservacao
+          properties:
+            titulo:
+              type: string
+              example: "Mochila Escolar"
+            categoria:
+              type: string
+              example: "Acessórios"
+            estado_conservacao:
+              type: string
+              example: "Novo"
+        quantity:
+          type: integer
+          description: Quantidade de itens doados (padrão 1)
+          example: 5
+        notes:
+          type: string
+          description: Informações adicionais para a entrega
+          example: "Entrega na secretaria da escola em horário comercial"
+responses:
+  201:
+    description: Doação registrada com sucesso.
+  400:
+    description: Erro de validação nos dados enviados.
