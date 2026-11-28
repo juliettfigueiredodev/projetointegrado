@@ -1,0 +1,15 @@
+Retorna os detalhes de uma doação específica pelo seu ID.
+---
+tags:
+  - Doações
+parameters:
+  - name: donation_id
+    in: path
+    type: integer
+    required: true
+    description: Identificador único da doação
+responses:
+  200:
+    description: Detalhes da doação encontrados.
+  404:
+    description: Doação não encontrada.

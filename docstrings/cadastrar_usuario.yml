@@ -1,0 +1,63 @@
+Cadastra um novo usuário no sistema (Doador ou Instituição).
+---
+tags:
+  - Usuários
+parameters:
+  - name: body
+    in: body
+    required: true
+    schema:
+      type: object
+      required:
+        - user_type
+        - email
+        - password
+        - endereco
+        - telefone
+      properties:
+        user_type:
+          type: string
+          description: Tipo de usuário ('donor' ou 'institution')
+          enum: [donor, institution]
+          example: "donor"
+        email:
+          type: string
+          description: E-mail de acesso
+          example: "doador@exemplo.com"
+        password:
+          type: string
+          description: Senha de acesso (mínimo 8 caracteres)
+          example: "SenhaForte123"
+        endereco:
+          type: string
+          description: Endereço completo
+          example: "Rua das Flores, 123"
+        telefone:
+          type: string
+          description: Telefone celular ou fixo com DDD (somente números)
+          example: "11999998888"
+        name:
+          type: string
+          description: Nome completo (obrigatório se user_type for 'donor')
+          example: "Maria da Silva"
+        cpf:
+          type: string
+          description: CPF válido (obrigatório se user_type for 'donor')
+          example: "52998224725"
+        date_birth:
+          type: string
+          description: Data de nascimento DD/MM/AAAA (obrigatório para 'donor')
+          example: "21/06/1996"
+        institution_name:
+          type: string
+          description: Nome da instituição (obrigatório se user_type for 'institution')
+          example: "Escola Municipal Esperança"
+        cnpj:
+          type: string
+          description: CNPJ válido (obrigatório se user_type for 'institution')
+          example: "12345678000199"
+responses:
+  201:
+    description: Usuário cadastrado com sucesso.
+  400:
+    description: Erro de validação nos dados enviados.

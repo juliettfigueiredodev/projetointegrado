@@ -124,6 +124,22 @@ class DonationService:
             raise KeyError(f"Doação com ID {donation_id} não encontrada.")
         return self._donations[donation_id]
 
+    def listar_doacoes(
+        self,
+        status: Optional[str] = None,
+        donor_id: Optional[int] = None,
+        institution_id: Optional[int] = None,
+    ) -> List[Donation]:
+        """Lista doações com filtros opcionais por status, doador ou instituição."""
+        doacoes = list(self._donations.values())
+        if status:
+            doacoes = [d for d in doacoes if d.status == status]
+        if donor_id is not None:
+            doacoes = [d for d in doacoes if d.donor_id == donor_id]
+        if institution_id is not None:
+            doacoes = [d for d in doacoes if d.institution_id == institution_id]
+        return doacoes
+
     def listar_por_doador(self, donor_id: int, status: Optional[str] = None) -> List[Donation]:
         """Filtra o histórico de doações realizadas por um doador."""
         doacoes = [d for d in self._donations.values() if d.donor_id == donor_id]
