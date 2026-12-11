@@ -7,7 +7,63 @@ from src.infrastructure import UserDB
 
 app = Flask(__name__)
 
-swagger = Swagger(app)
+swagger_template = {
+    "swagger": "2.0",
+    "info": {
+        "title": "EducaSolidário — API de Gerenciamento de Doações",
+        "description": (
+            "API RESTful do sistema EducaSolidário voltada ao gerenciamento de "
+            "doações de materiais escolares e ao cadastro de usuários "
+            "(doadores e instituições de ensino) na região do CRAJUBAR. "
+            "Permite registrar intenções de doação, listar com filtros "
+            "(status, doador e instituição), consultar detalhes por ID, "
+            "atualizar o status (pendente, confirmada, entregue) e cancelar "
+            "doações em andamento conforme as regras do DonationService."
+        ),
+        "version": "1.0.0",
+        "termsOfService": "https://educasolidario.org/termos-de-uso",
+        "contact": {
+            "name": "Equipe EducaSolidário — Projeto Integrado IV (UFCA)",
+            "email": "contato@educasolidario.org",
+        },
+        "license": {
+            "name": "Projeto Integrado IV — UFCA",
+        },
+    },
+    "tags": [
+        {
+            "name": "Doações",
+            "description": (
+                "Operações de gerenciamento de doações: criação, listagem com "
+                "filtros, consulta por ID, evolução de status e cancelamento."
+            ),
+        },
+        {
+            "name": "Usuários",
+            "description": (
+                "Operações de cadastro de usuários (doadores pessoa física com "
+                "CPF ou instituições com CNPJ)."
+            ),
+        },
+    ],
+}
+
+swagger_config = {
+    "headers": [],
+    "specs": [
+        {
+            "endpoint": "apispec_1",
+            "route": "/apispec_1.json",
+            "rule_filter": lambda rule: True,
+            "model_filter": lambda tag: True,
+        }
+    ],
+    "static_url_path": "/flasgger_static",
+    "swagger_ui": True,
+    "specs_route": "/apidocs/",
+}
+
+swagger = Swagger(app, template=swagger_template, config=swagger_config)
 
 donation_service = DonationService()
 
