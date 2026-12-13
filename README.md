@@ -170,9 +170,12 @@ O repositório está organizado para separar claramente o código de backend, a 
 
 ```
 projetointegrado/
-├── app.py                        # Ponto de entrada da aplicação
+├── app.py                        # Ponto de entrada da aplicação e rotas da API
 ├── requirements.txt              # Dependências Python do projeto
 ├── requirements-dev.txt          # Dependências de desenvolvimento (pytest, flake8, mypy)
+├── pyproject.toml                # Dependências e configuração do projeto (uv)
+├── uv.lock                       # Versões travadas das dependências
+├── docstrings/                   # Documentação Swagger de cada rota (.yml)
 ├── .env.example                  # Modelo de configuração de ambiente
 ├── .gitignore
 ├── README.md
@@ -182,10 +185,11 @@ projetointegrado/
 │       └── ci.yml                # Esteira de integração contínua (GitHub Actions)
 │
 ├── src/                          # Código-fonte do backend
-│   ├── models/                   # Classes de domínio (User, Donor, Institution)
+│   ├── models/                   # Classes de domínio (User, Donor, Institution, Donation)
 │   │   ├── user.py
 │   │   ├── donor.py
-│   │   └── institution.py
+│   │   ├── institution.py
+│   │   └── donation.py
 │   ├── infrastructure/           # Conexão e estrutura do banco de dados
 │   │   ├── user_db.py
 │   │   └── educasolidario_database.sql
@@ -201,7 +205,8 @@ projetointegrado/
 │   ├── test_cpf_validator.py
 │   ├── test_email_validator.py
 │   ├── test_phone_validator.py
-│   └── test_donation_validator.py
+│   ├── test_donation_validator.py
+│   └── test_donation_service.py
 │
 └── frontend/                     # Interface web da aplicação
     ├── index.html                # Página inicial (landing page)
@@ -297,9 +302,12 @@ A navegação entre as telas segue o fluxo: página inicial → login → home/p
 **Backend & Banco de Dados**
 - **[Python 3.x](https://www.python.org/)** - Linguagem principal utilizada no backend devido à sua legibilidade, rapidez de desenvolvimento e ecossistema robusto para a estruturação de regras de negócio.
 - **[PostgreSQL](https://www.postgresql.org/)** - Sistema de Gerenciamento de Banco de Dados Relacional (SGBDR) escolhido por sua alta confiabilidade, conformidade ACID estrita e excelente suporte para indexação avançada e integridade de dados complexos.
+- **[Flask](https://flask.palletsprojects.com/)** - Microframework usado para escrever as rotas HTTP da API REST de doações, com pouca configuração e boa documentação.
+- **[Flasgger (Swagger)](https://github.com/flasgger/flasgger)** - Gera a documentação interativa da API a partir de arquivos .yml, o que permite testar cada rota pelo navegador.
 - **[Psycopg2](https://pypi.org/project/psycopg2/)** - Adaptador oficial do PostgreSQL para Python que permite uma comunicação nativa, segura e de alto desempenho entre a camada da aplicação e o banco de dados.
 
 **Infraestrutura & Ferramentas**
+- **[uv](https://docs.astral.sh/uv/)** - Gerenciador de dependências e ambientes virtuais, mais rápido que o pip, usado para instalar o projeto e rodar a API.
 - **[Python-dotenv](https://pypi.org/project/python-dotenv/)** - Utilizado para o gerenciamento seguro de variáveis de ambiente, garantindo que credenciais sensíveis de infraestrutura nunca fiquem expostas no código-fonte.
 - **[Git](https://git-scm.com/)** - Ferramenta essencial para o controle de versão distribuído do código-fonte durante o ciclo de desenvolvimento.
 - **[GitHub](https://github.com/)** - Plataforma para hospedagem segura do repositório remoto e facilitação do trabalho colaborativo entre os membros da equipe.
@@ -369,6 +377,8 @@ Com o banco configurado, inicie o sistema:
   python app.py
 ```
 
+Isso também sobe a API de doações em http://localhost:5000. Os detalhes de uso estão na seção 12.
+
 ### 10.6. Executando os testes e verificações
 
 Você pode rodar no seu computador as mesmas verificações da esteira antes de enviar o código. Instale as dependências de desenvolvimento e execute os comandos abaixo na raiz do projeto.
@@ -386,6 +396,8 @@ Você pode rodar no seu computador as mesmas verificações da esteira antes de 
   pytest -v
 ```
 
+Quem usa o uv pode fazer a instalação e a execução dos testes em um passo só com `uv run pytest -v`.
+
 ## 11. Integração Contínua e sua importância para quem está aprendendo a programar (Componente Extensionista Sprint #1 PI IV)
 
 Integração contínua, ou CI, é o hábito de enviar o código ao repositório com frequência e deixar que um robô confira cada mudança assim que ela chega. O grupo não espera a véspera da entrega para descobrir que a alteração de um colega quebrou a de outro. O aviso chega em poucos minutos, a cada push e a cada pull request.
@@ -396,11 +408,319 @@ Para quem está aprendendo a programar, o erro deixa de ser uma surpresa de últ
 
 Dá para acompanhar a esteira na aba Actions do repositório, abrindo qualquer execução recente. Para rodar as mesmas verificações no seu computador, siga a seção 10.6.
 
-## 12. Etiquetas
+## 12. API de Doações (Sprint #2 PI IV)
+
+A API de Doações expõe o ciclo de vida de uma doação por rotas HTTP. As rotas estão em `app.py`, escritas em Flask, e as regras de negócio ficam em `src/services/donation_service.py`. Os dados das doações são guardados em memória, então reiniciar o servidor apaga o que foi cadastrado. A persistência em PostgreSQL fica para uma sprint futura.
+
+### 12.1. Subindo a API
+
+```bash
+  uv sync
+  uv run flask run
+```
+
+A API passa a responder em `http://localhost:5000`. Quem não usa o uv pode ativar o ambiente virtual da seção 10.2 e rodar `flask run` na raiz do projeto.
+
+### 12.2. Rotas disponíveis
+
+| Método | Rota | O que faz | Respostas |
+|--------|------|-----------|-----------|
+| POST | `/api/usuarios` | Cadastra um doador ou uma instituição | 201, 400 |
+| POST | `/api/doacoes` | Registra uma doação, que nasce com o status `pendente` | 201, 400 |
+| GET | `/api/doacoes` | Lista as doações, com os filtros opcionais `status`, `donor_id` e `institution_id` | 200 |
+| GET | `/api/doacoes/<id>` | Mostra uma doação pelo id | 200, 404 |
+| PUT | `/api/doacoes/<id>/status` | Muda o status para `confirmada` ou `entregue` | 200, 400, 404 |
+| DELETE | `/api/doacoes/<id>` | Cancela a doação, com um `motivo` opcional no corpo | 200, 400, 404 |
+
+Toda doação começa como `pendente`. A instituição a confirma, e só uma doação confirmada pode ser marcada como `entregue`. O cancelamento vale enquanto a doação estiver pendente ou confirmada. Depois de entregue, o `DonationService` recusa o cancelamento, para que o histórico não fique contraditório. A rota PUT não aceita o valor `cancelada`, porque cancelar é papel do DELETE.
+
+### 12.3. Documentação interativa (Swagger)
+
+Com o servidor rodando, a documentação fica em http://localhost:5000/apidocs/. Cada rota mostra os parâmetros, um exemplo de corpo e os códigos de resposta, e o botão "Try it out" envia a requisição de verdade. A especificação em JSON está em http://localhost:5000/apispec_1.json. Esses links só funcionam com o servidor ligado na sua máquina.
+
+As descrições ficam na pasta `docstrings/`, com um arquivo `.yml` para cada rota, ligado ao `app.py` pelo decorador `@swag_from`. Assim a documentação não se mistura com a lógica das rotas.
+
+Como o armazenamento é em memória, a lista começa vazia. Para testar as rotas GET, PUT e DELETE, crie antes uma doação com o POST.
+
+### 12.4. Exemplos de requisição e resposta
+
+Os exemplos abaixo foram executados contra a API local, na ordem em que aparecem, e as respostas estão formatadas para leitura. Os comandos usam `curl` (Linux, macOS ou Git Bash). No PowerShell, o caminho mais simples é usar o Swagger da seção anterior.
+
+**Registrar uma doação**
+
+```bash
+curl -X POST http://localhost:5000/api/doacoes \
+  -H "Content-Type: application/json" \
+  -d '{"donor_id": 1, "institution_id": 2, "item": {"titulo": "Mochila Escolar", "categoria": "Acessórios", "estado_conservacao": "Bom"}, "quantity": 5, "notes": "Entrega na secretaria da escola"}'
+```
+
+Resposta, com status 201:
+
+```json
+{
+  "created_at": "2026-12-10T15:40:57.916925",
+  "donation_id": 1,
+  "donor_id": 1,
+  "institution_id": 2,
+  "item": {
+    "categoria": "Acessórios",
+    "estado_conservacao": "Bom",
+    "titulo": "Mochila Escolar"
+  },
+  "notes": "Entrega na secretaria da escola",
+  "quantity": 5,
+  "status": "pendente"
+}
+```
+
+**Listar com filtros**
+
+```bash
+curl "http://localhost:5000/api/doacoes?status=pendente&institution_id=2"
+```
+
+Resposta, com status 200, é uma lista com a doação acima. Se nenhuma doação combinar com os filtros, a resposta é uma lista vazia (`[]`), ainda com status 200.
+
+**Tentar entregar uma doação que ainda não foi confirmada**
+
+```bash
+curl -X PUT http://localhost:5000/api/doacoes/1/status \
+  -H "Content-Type: application/json" \
+  -d '{"status": "entregue"}'
+```
+
+Resposta, com status 400:
+
+```json
+{
+  "mensagem": "Apenas doações com status 'confirmada' podem ser marcadas como entregues. Status atual: 'pendente'."
+}
+```
+
+**Confirmar e depois entregar**
+
+```bash
+curl -X PUT http://localhost:5000/api/doacoes/1/status \
+  -H "Content-Type: application/json" \
+  -d '{"status": "confirmada"}'
+```
+
+A resposta tem status 200 e traz a doação completa, agora com `"status": "confirmada"`. Repetindo o comando com `{"status": "entregue"}`, a resposta passa a mostrar `"status": "entregue"`.
+
+**Cancelar uma doação já entregue**
+
+```bash
+curl -X DELETE http://localhost:5000/api/doacoes/1
+```
+
+Resposta, com status 400:
+
+```json
+{
+  "mensagem": "Doações já entregues não podem ser canceladas."
+}
+```
+
+**Cancelar uma doação pendente, informando o motivo**
+
+Antes deste comando, uma segunda doação (id 2, um caderno do doador 3 para a instituição 2) foi registrada com o mesmo POST.
+
+```bash
+curl -X DELETE http://localhost:5000/api/doacoes/2 \
+  -H "Content-Type: application/json" \
+  -d '{"motivo": "Doador desistiu"}'
+```
+
+Resposta, com status 200:
+
+```json
+{
+  "doacao": {
+    "created_at": "2026-12-10T15:40:57.921548",
+    "donation_id": 2,
+    "donor_id": 3,
+    "institution_id": 2,
+    "item": {
+      "categoria": "Papelaria",
+      "estado_conservacao": "Novo",
+      "titulo": "Caderno"
+    },
+    "notes": "[Cancelamento: Doador desistiu]",
+    "quantity": 1,
+    "status": "cancelada"
+  },
+  "mensagem": "Doação cancelada com sucesso."
+}
+```
+
+**Buscar uma doação que não existe**
+
+```bash
+curl http://localhost:5000/api/doacoes/999
+```
+
+Resposta, com status 404:
+
+```json
+{
+  "mensagem": "Doação com ID 999 não encontrada."
+}
+```
+
+### 12.5. Como testar
+
+Os testes automatizados cobrem a regra de negócio das doações em `tests/test_donation_service.py`, incluindo o registro, o ciclo completo de status, as transições inválidas, o cancelamento e os filtros por doador e instituição. Para rodar toda a suíte:
+
+```bash
+  uv run pytest -v
+```
+
+A mesma suíte roda na integração contínua descrita na seção 11, a cada push e a cada pull request. Para conferir as rotas de ponta a ponta, use os exemplos da seção 12.4 ou a interface do Swagger.
+
+## 13. Possíveis usos da nossa API (Componente Extensionista Sprint #2 PI IV)
+
+Quando começamos o EducaSolidário, a ideia era basicamente facilitar que o material escolar parado em casa chegasse a quem precisa. A API de Doações é a primeira peça desse projeto, pois registra cada doação e acompanha o que acontece com ela até a entrega.
+
+Isso importa porque a evasão escolar é um processo complexo e cumulativo, e não uma decisão isolada do aluno (BRANCO et al., 2020). Itens básicos, como material didático, alimentação, vestuário e transporte, estão entre as razões que podem pesar na decisão de uma criança deixar a escola (BISCOUTO, 2021).
+
+Mesmo sendo um projeto acadêmico e pequeno, ele toca em um problema real. Vale deixar claro que a API é o "bastidor" do sistema. Nos exemplos abaixo, imaginamos um site ou aplicativo do EducaSolidário, ainda por construir, conversando com ela.
+
+### Exemplo 1: ajudando uma pessoa
+
+Imagine o Carlos, que tem cadernos, estojos e uma mochila que sobraram dos filhos. Ele quer doar, mas não sabe a quem entregar e nunca descobre se a doação chegou. Do outro lado está a Dona Maria, mãe de dois alunos, que não conseguiu comprar toda a lista de material no começo do ano.
+
+**Com a nossa API, o caminho ficaria assim:**
+
+O Carlos registra a doação com `POST /api/doacoes`. Pela regra que implementamos, ela começa com o status pendente.
+
+Quando a escola ou a ONG aceita, o sistema chama `PUT /api/doacoes/<donation_id>/status` e muda o status para confirmada.
+
+Quando o material chega à Dona Maria, o status vai para entregue.
+
+A qualquer momento, o Carlos consulta `GET /api/doacoes/<donation_id>` e vê em que etapa está a doação dele.
+
+Se ele desistir antes da entrega, `DELETE /api/doacoes/<donation_id>` cancela a doação. Depois de entregue, o DonationService não deixa mais cancelar, para o histórico não ficar contraditório.
+
+Exemplo de requisição e resposta (ilustrativo):
+
+```bash
+curl -X POST http://localhost:5000/api/doacoes \
+-H "Content-Type: application/json" \
+-d '{"doador": "Carlos", "itens": "5 cadernos, 2 estojos, 1 mochila"}'
+```
+
+```json
+{
+"id": 1,
+"doador": "Carlos",
+"itens": "5 cadernos, 2 estojos, 1 mochila",
+"status": "pendente"
+}
+```
+
+Atualizando o status para confirmada:
+
+```bash
+curl -X PUT http://localhost:5000/api/doacoes/1/status \
+-H "Content-Type: application/json" \
+-d '{"status": "confirmada"}'
+```
+
+Na prática, a pessoa passa a ter acompanhamento, e a doação deixa de ser "entreguei e torci para dar certo".
+
+### Exemplo 2: ajudando um negócio
+
+Pense em uma papelaria de bairro que quer doar sobras de estoque (cadernos de coleções antigas, lápis, réguas) para escolas públicas. Hoje ela combina tudo pelo WhatsApp e anota em um caderno, então não sabe ao certo quanto doou, para quem nem quando.
+
+Uma ideia parecida aparece em um projeto de lei da Assembleia Legislativa de São Paulo. Ele propõe permitir que empresas industriais e comerciais doem material didático-pedagógico a escolas estaduais, com a escola mantendo um registro dos doadores e do tipo de material recebido (SÃO PAULO (Estado), 2025). Nossa API não substitui esse tipo de registro, mas já oferece a base para ele:
+
+Com `POST /api/doacoes`, o sistema da papelaria cadastra uma doação para cada escola atendida.
+
+Com `GET /api/doacoes` (e os filtros opcionais), ela vê o que está pendente, confirmado ou entregue.
+
+Com o histórico guardado, ela consegue montar um relatório simples de responsabilidade social, por exemplo "quantos itens entregamos neste ano".
+
+Se lançar algo errado, pode corrigir com `DELETE` antes da entrega.
+
+Para o negócio, o ganho é organização e dados para mostrar o que fez pela comunidade. O mesmo raciocínio serve para ONGs, igrejas e associações de bairro.
+
+### Por que escolhemos uma API REST
+
+Seguindo o que aprendemos em Programação Web, separar as regras de doação da interface permite que o mesmo serviço atenda um site hoje e um aplicativo ou bot amanhã.
+
+Por isso usamos recursos acessados por métodos HTTP padrão (FIELDING, 2000). Os quatro métodos que implementamos (POST, GET, PUT e DELETE) cobrem o ciclo completo de uma doação. As regras ficam concentradas no DonationService, que cobrimos com testes em `tests/test_donation_service.py`.
+
+### Reaproveitando a API em outros negócios
+
+Como construímos a API separada da interface, qualquer empresa ou organização pode usá-la sem precisar do restante do EducaSolidário. Ela só precisa rodar o serviço e fazer requisições HTTP.
+
+Isso segue a ideia do estilo REST, em que o servidor expõe recursos por meio de uma interface padronizada e cada cliente decide como usá-los (FIELDING, 2000).
+
+Na prática, a "doação" da nossa API é um registro com itens e um status que evolui (pendente → confirmada → entregue, ou cancelada), e isso serve para muito mais do que material escolar.
+
+### Exemplo 3: um sebo que repassa livros a bibliotecas comunitárias
+
+**O negócio (hipotético):** o Sebo Página Viva compra e recebe livros usados. Muitos não vendem, e o dono quer doá-los a bibliotecas comunitárias da cidade. Hoje ele controla tudo por mensagens de WhatsApp e uma planilha, e já aconteceu de dois livros irem para o mesmo lugar e de ninguém saber se a entrega foi feita.
+
+**Como ele usaria só a nossa API:**
+
+1. **Instala e roda o serviço.** Ele (ou um desenvolvedor contratado) clona o projeto e executa `uv run flask run`. A API fica disponível e documentada no Swagger.
+
+2. **Registra cada lote.** A cada separação de livros, o sistema do sebo (ou um formulário simples) envia um `POST /api/doacoes`. O campo de itens passa a descrever livros em vez de cadernos:
+
+   ```bash
+   curl -X POST http://localhost:5000/api/doacoes \
+   -H "Content-Type: application/json" \
+   -d '{"doador": "Sebo Página Viva", "itens": "30 livros infantis, 12 romances"}'
+   ```
+
+3. **Biblioteca confirma.** Quando a biblioteca aceita o lote, o sebo chama `PUT /api/doacoes/<id>/status` com confirmada.
+
+4. **Entrega registrada.** Quando o lote chega, o status vai para entregue.
+
+5. **Controle e relatório.** Com `GET /api/doacoes`, o dono vê tudo o que foi doado e em que etapa está. Se um lote for cadastrado por engano, ele cancela antes da entrega. Depois de entregue, o DonationService impede o cancelamento.
+
+**O que o sebo ganha:** organização do que antes ficava espalhado, menos erro (como lotes duplicados) e dados concretos sobre quantos livros foram doados, que ele pode usar para divulgar seu trabalho social.
+
+Outros negócios que poderiam aproveitar a mesma base
+
+| Negócio | O que seria a "doação" | Como o fluxo de status se encaixa |
+|---------|------------------------|-----------------------------------|
+| Brechó solidário ou loja de roupas | Lotes de roupas e agasalhos para campanhas de inverno. | Pendente → Confirmada pela ONG → Entregue na campanha |
+| Mercado ou padaria | Alimentos que seriam descartados, destinados a um banco de alimentos. | Pendente → Confirmada pelo banco de alimentos → Entregue |
+| Loja de informática | Computadores usados destinados a laboratórios de escolas. | Pendente → Confirmada pela escola → Entregue |
+
+### O que precisaria ser adaptado
+
+Ressalte-se que a API não funciona 100% pronta para qualquer negócio. Quem a reaproveitar provavelmente precisará:
+
+Ajustar os campos da doação ao seu contexto (por exemplo, incluir validade nos alimentos ou número de série nos computadores), alterando a entidade Donation e o DonationValidator.
+
+Criar uma interface, que pode ser um site, um aplicativo ou um bot de WhatsApp, já que a API sozinha é só o "bastidor".
+
+Cuidar de segurança e dados, como autenticação e um banco de dados em produção, que ficam fora do escopo deste entregável.
+
+Mesmo assim, o núcleo (registrar, acompanhar, atualizar e cancelar com regras de status) fica pronto, e essa é a parte que cada negócio não precisa reescrever do zero.
+
+### Considerações finais sobre os possíveis usos da nossa API
+
+Os exemplos mostram que a API de Doações do EducaSolidário vai além de um exercício técnico. Para uma pessoa, como o Carlos, ela dá acompanhamento e confiança, pois quem doa passa a saber em que etapa está o material. Para um negócio, como a papelaria, ela traz organização e dados concretos para mostrar o impacto social. Como a API é separada da interface, outras organizações, como um sebo, um brechó ou um mercado, podem aproveitar a mesma base, adaptando os campos ao seu contexto.
+
+### Referências
+
+BISCOUTO, Angela. **Evasão escolar, uma questão para além dos muros da escola.** Bem Paraná, Curitiba, 2021. Opinião. Disponível em: <https://www.bemparana.com.br/noticia/evasao-escolar-uma-questao-para-alem-dos-muros-da-escola>. Acesso em: 8 dez. 2026.
+
+BRANCO, Emerson Pereira; ADRIANO, Gisele; BRANCO, Alessandra Batista de Godoi; IWASSE, Lilian Fávaro Alegrâncio. **Evasão escolar**: desafios para permanência dos estudantes na educação básica. Revista Contemporânea de Educação, Rio de Janeiro, 2020. Disponível em: <https://revistas.ufrj.br/index.php/rce/article/download/34781/pdf/122782>. Acesso em: 8 dez. 2026.
+
+FIELDING, Roy Thomas. **Architectural styles and the design of network-based software architectures**. 2000. Tese (Doutorado em Ciência da Computação) – University of California, Irvine, 2000.
+
+SÃO PAULO (Estado). Assembleia Legislativa. **Projeto de lei: dispõe sobre doação, pelas empresas, de material didático-pedagógico a escolas públicas**. São Paulo: ALESP, 2025. Disponível em: <https://www.al.sp.gov.br/spl/2025/07/Propositura/7287_1000766691_Propositura.pdf>. Acesso em: 8 dez. 2026.
+
+## 14. Etiquetas
 
 [![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](https://choosealicense.com/licenses/mit/)
 
-## 13. Autores
+## 15. Autores
 
 - [@Juliett Figueirêdo](https://github.com/juliettfigueiredodev)
 - [@Juan Carlos](https://github.com/JuanCostaDev)
