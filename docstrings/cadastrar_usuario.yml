@@ -55,7 +55,7 @@ parameters:
         cnpj:
           type: string
           description: CNPJ válido (obrigatório se user_type for 'institution')
-          example: "12345678000199"
+          example: "12345678000195"
 responses:
   201:
     description: Usuário cadastrado com sucesso.
